@@ -65,6 +65,10 @@ It reads production over SSH (`COACHMATE_SSH_HOST`, default `inleed`) in a read-
 `<slug>.source.json` and `gen_<slug>.py` with the sketch converted to drills.py calls and TODOs for missing text and
 metadata. From there it is the normal workflow: write, preview, test, upload, SOURCES row.
 
+Every new or removed drill also changes `LIBRARY_COUNTS` in `constants/libraryHighlights.ts`, the counts the
+sales page shows; `constants/__tests__/libraryHighlights-test.ts` fails until they match the files. The same file
+lists the three free exercises per sport that coaches can open before buying.
+
 ## Writing a drill
 
 ```python

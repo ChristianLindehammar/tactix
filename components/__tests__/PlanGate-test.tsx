@@ -5,7 +5,7 @@ import { Linking, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { legalLinksFor, PlanGate } from '@/components/PlanGate';
-import { sampleExercise } from '@/constants/libraryHighlights';
+import { freeExercises } from '@/constants/libraryHighlights';
 import { SportProvider } from '@/context/SportContext';
 import type { Sport } from '@/constants/sports';
 import { createAuthSession } from '@/services/authSession';
@@ -128,10 +128,25 @@ test('a coach who has not bought is shown what their sport gets and the one-time
   expect(screen.queryByText('the library')).toBeNull();
 });
 
-test('a coach sees a whole exercise from their sport before buying', async () => {
+test('a coach can try three exercises from their sport before buying', async () => {
   await setup({ expiresAt: null }, { sport: 'bandy' });
 
-  expect(await screen.findByText(sampleExercise('bandy', i18n.locale).title)).toBeTruthy();
+  expect(await screen.findByText(t('planFreeHeading'))).toBeTruthy();
+  for (const exercise of freeExercises('bandy', i18n.locale)) {
+    expect(screen.getByText(exercise.title)).toBeTruthy();
+  }
+});
+
+test('a free exercise opens in full, with every paragraph and coaching point', async () => {
+  await setup({ expiresAt: null }, { sport: 'bandy' });
+  const [, second] = freeExercises('bandy', i18n.locale);
+  const lastParagraph = second.description.split('\n\n').at(-1)!;
+
+  expect(screen.queryByText(second.coachingPoints[0].text)).toBeNull();
+  fireEvent.press(await screen.findByText(second.title));
+
+  expect(screen.getByText(lastParagraph)).toBeTruthy();
+  for (const point of second.coachingPoints) expect(screen.getByText(point.text)).toBeTruthy();
 });
 
 test('a coach with no sport chosen is told about every sport', async () => {

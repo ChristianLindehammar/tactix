@@ -42,7 +42,8 @@ there applies.
    - `python3 -I <scratch>/gen_<slug>.py content/library-exercises`
    - `python3 -I scripts/library/preview.py content/library-exercises/<slug>.en.json <scratch>/<slug>.png`, then
      look at the PNG and fix every WARN line and anything that reads badly; regenerate until clean.
-   - `npx jest --no-watchman __tests__/libraryExercises.test.ts`
+   - Add one to the sport in `LIBRARY_COUNTS` (`constants/libraryHighlights.ts`); the sales page shows it.
+   - `npx jest --no-watchman __tests__/libraryExercises.test.ts constants/__tests__/libraryHighlights-test.ts`
 5. **Show Christian** the preview and the Swedish text, with a short list of what was added beyond the original
    (rules interpreted, steps drawn, variants, coaching points, metadata). Upload only after a yes.
 6. **Upload** with `backend/.venv/bin/python3 -I backend/scripts/upload_library.py --dry-run <both files>`, then
