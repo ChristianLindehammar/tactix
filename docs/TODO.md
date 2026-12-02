@@ -8,12 +8,13 @@ were submitted for review the same day.
 - [ ] iOS: once Apple approves 2.3.0 and the in-app purchase, release the version in App Store Connect if it
       doesn't release itself.
 - [ ] Check the lifetime purchase in the live iOS app (the price shows and buying unlocks the exercises).
-- [ ] RevenueCat: remove the Monthly and Yearly packages from the `default` offering once 2.3.0 is live on both
-      platforms and most coaches have updated (RevenueCat › Charts › app versions). Older app versions
-      still sell from those packages until then.
+- [x] RevenueCat: removed the Monthly and Yearly packages from the `default` offering on 2026-11-27; only
+      Lifetime is left. App versions before 2.3.0 now show a paywall with no plans and a greyed-out button
+      until the coach updates; restoring a purchase still works there.
 - [ ] Keep the old subscription products (`coachmate_premium_monthly`, `coachmate_premium_annual`) attached to
       the `premium` entitlement, so coaches with a subscription keep access while it runs. Detach them only once
-      no active subscribers are left.
+      no active subscribers are left. On 2026-11-27 there was one: a Play Yearly trial started 2026-11-23 from
+      app 2.2.1, converting around 2026-12-07 (RevenueCat › Customers › Active subscribers).
 - [ ] Optionally stop selling the Play subscriptions in Play Console when the packages are gone. The App Store
       ones were never submitted, so there's nothing to do there.
 - [ ] Have someone who speaks Finnish read the fi-FI texts: the in-app purchase title and description

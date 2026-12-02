@@ -1,4 +1,4 @@
-import { atLeast, LIBRARY_COUNTS, sampleExercise } from '@/constants/libraryHighlights';
+import { atLeast, freeExercises, LIBRARY_COUNTS } from '@/constants/libraryHighlights';
 import { Sport } from '@/constants/sports';
 
 // The app has no Node types, but Jest runs in Node
@@ -23,11 +23,17 @@ test.each(['en', 'sv'])('the sales page counts the exercises there are in %s', l
   expect(countsIn(language)).toEqual(LIBRARY_COUNTS);
 });
 
-test.each(Object.keys(LIBRARY_COUNTS) as Sport[])('the %s sample is a valid exercise in both languages', sport => {
+test.each(Object.keys(LIBRARY_COUNTS) as Sport[])('%s has three free exercises, valid in both languages', sport => {
   for (const locale of ['en', 'sv-SE', 'fi']) {
-    const sample = sampleExercise(sport, locale);
-    expect(sample.sport).toBe(sport);
-    expect(sample.locale).toBe(locale.startsWith('sv') ? 'sv' : 'en');
+    const free = freeExercises(sport, locale);
+    expect(free).toHaveLength(3);
+    expect(new Set(free.map(exercise => exercise.title)).size).toBe(3);
+    for (const exercise of free) {
+      expect(exercise.sport).toBe(sport);
+      expect(exercise.locale).toBe(locale.startsWith('sv') ? 'sv' : 'en');
+      expect(exercise.frames.length).toBeGreaterThan(1);
+      expect(exercise.coachingPoints.length).toBeGreaterThan(0);
+    }
   }
 });
 

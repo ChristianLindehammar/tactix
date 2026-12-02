@@ -7,8 +7,9 @@ import { AccountPanel } from '@/components/AccountPanel';
 import { ExerciseDiagram } from '@/components/ExerciseDiagram';
 import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
-import { atLeast, LIBRARY_COUNTS, LIBRARY_SPORTS, LIBRARY_TOTAL, sampleExercise } from '@/constants/libraryHighlights';
+import { atLeast, freeExercises, LIBRARY_COUNTS, LIBRARY_SPORTS, LIBRARY_TOTAL } from '@/constants/libraryHighlights';
 import type { Sport } from '@/constants/sports';
+import type { Exercise } from '@/types/exercise';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { AuthSession } from '@/services/authSession';
@@ -22,7 +23,7 @@ interface PlanGateProps {
   providers: SignInProvider[];
   /** Picks up last launch's session, so a coach who already paid isn't shown the sales page while it loads. */
   restoreSession: () => Promise<void>;
-  /** The coach's sport leads the page, and its sample is the one shown. */
+  /** The coach's sport leads the page, and its free exercises are the ones shown. */
   sport: Sport | null;
   onExport: () => Promise<void>;
   onDeleteAll: () => Promise<void>;
@@ -46,21 +47,67 @@ export function legalLinksFor(os: string) {
 const LEGAL_LINKS = legalLinksFor(Platform.OS);
 const BENEFIT_KEYS = ['planBenefitDiagrams', 'planBenefitFilter', 'planBenefitOwn', 'planBenefitSync'];
 
-function Sample({ sport }: { sport: Sport }) {
-  const { t, locale } = useTranslation();
+/** One free exercise: its title and summary, and everything the library shows once opened. */
+function FreeExercise({ exercise, open, onToggle }: { exercise: Exercise; open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
   const card = useThemeColor({}, 'menuBackground') as string;
   const border = useThemeColor({}, 'borderColor') as string;
+  const tint = useThemeColor({}, 'tint') as string;
   const [step, setStep] = React.useState(0);
-  const exercise = React.useMemo(() => sampleExercise(sport, locale), [sport, locale]);
-  const [firstParagraph] = exercise.description.split('\n\n');
 
   return (
     <View style={[styles.card, { backgroundColor: card, borderColor: border }]}>
-      <ThemedText type="subtitle">{t('planSampleHeading')}</ThemedText>
-      <ThemedText type="defaultSemiBold">{exercise.title}</ThemedText>
-      <ThemedText style={styles.muted}>{describeExercise(exercise, t)}</ThemedText>
-      <ExerciseDiagram sport={exercise.sport} steps={exercise.frames} selected={step} onSelect={setStep} />
-      <ThemedText>{firstParagraph}</ThemedText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={styles.cardHeader}
+      >
+        <View style={styles.cardTitle}>
+          <ThemedText type="defaultSemiBold">{exercise.title}</ThemedText>
+          <ThemedText style={styles.muted}>{describeExercise(exercise, t)}</ThemedText>
+        </View>
+        <MaterialIcons name={open ? 'expand-less' : 'expand-more'} size={28} color={tint} />
+      </Pressable>
+      {open ? (
+        <>
+          <ExerciseDiagram sport={exercise.sport} steps={exercise.frames} selected={step} onSelect={setStep} />
+          {exercise.description.split('\n\n').map((paragraph, index) => (
+            <ThemedText key={index}>{paragraph}</ThemedText>
+          ))}
+          {exercise.coachingPoints.length > 0 ? (
+            <View style={styles.points}>
+              <ThemedText type="defaultSemiBold">{t('coachingPoints')}</ThemedText>
+              {exercise.coachingPoints.map(point => (
+                <View key={point.id} style={styles.benefit}>
+                  <MaterialIcons name="check" size={20} color={tint} />
+                  <ThemedText style={styles.benefitText}>{point.text}</ThemedText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function FreeExercises({ sport }: { sport: Sport }) {
+  const { t, locale } = useTranslation();
+  const exercises = React.useMemo(() => freeExercises(sport, locale), [sport, locale]);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+
+  return (
+    <View style={styles.free}>
+      <ThemedText type="subtitle">{t('planFreeHeading')}</ThemedText>
+      {exercises.map(exercise => (
+        <FreeExercise
+          key={exercise.id}
+          exercise={exercise}
+          open={openId === exercise.id}
+          onToggle={() => setOpenId(current => (current === exercise.id ? null : exercise.id))}
+        />
+      ))}
     </View>
   );
 }
@@ -178,7 +225,7 @@ export function PlanGate({
           ))}
         </View>
 
-        <Sample sport={lead ?? LIBRARY_SPORTS[0]} />
+        <FreeExercises sport={lead ?? LIBRARY_SPORTS[0]} />
 
         <View style={styles.sports}>
           <ThemedText type="defaultSemiBold">{t('planAllSports')}</ThemedText>
@@ -275,6 +322,10 @@ const styles = StyleSheet.create({
   benefit: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   benefitText: { flex: 1 },
   card: { gap: 8, padding: 16, borderRadius: 12, borderWidth: 1 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTitle: { flex: 1, gap: 2 },
+  free: { gap: 12 },
+  points: { gap: 8 },
   sports: { gap: 4 },
   sportRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
   muted: { opacity: 0.7 },
