@@ -18,6 +18,7 @@ import { SportSelector } from '@/components/SportSelector';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { ThemedButton } from '@/components/ThemedButton';
+import { FullScreenCourt } from '@/components/team/FullScreenCourt';
 import { AddPlayersSheet } from '@/components/team/AddPlayersSheet';
 import { LineupBar } from '@/components/team/LineupBar';
 import { PlayerSheet } from '@/components/team/PlayerSheet';
@@ -315,6 +316,7 @@ function HomeScreenContent() {
                       aspectRatio={aspectRatio}
                       onPlayerPress={openPlayer}
                     />
+                    <FullScreenCourt />
                   </View>
                 </View>
 

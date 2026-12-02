@@ -247,6 +247,7 @@ export default {
   phase: 'Harjoituksen osa',
   diagram: 'Kaavio',
   editDiagram: 'Muokkaa kaaviota',
+  showCourtFullScreen: 'Näytä kenttä koko näytöllä',
   showDiagramFullScreen: 'Näytä kaavio koko näytöllä',
   searchExercises: 'Hae harjoitteita',
   playerCountFilter: 'Pelaajien määrä',

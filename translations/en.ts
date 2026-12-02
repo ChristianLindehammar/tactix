@@ -247,6 +247,7 @@ export default {
   phase: 'Phase',
   diagram: 'Diagram',
   editDiagram: 'Edit diagram',
+  showCourtFullScreen: 'Show court full screen',
   showDiagramFullScreen: 'Show diagram full screen',
   searchExercises: 'Search exercises',
   playerCountFilter: 'Number of players',

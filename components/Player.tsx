@@ -116,6 +116,7 @@ export function Player({
     });
 
   const courtPan = Gesture.Pan()
+    .withTestId(`drag-${id}`)
     .onStart((event) => {
       dragging.value = true;
       offsetX.value = translateX.value;
