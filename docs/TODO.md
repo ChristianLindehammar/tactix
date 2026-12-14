@@ -29,9 +29,12 @@ The app now sends anonymous counts to `POST /events`; read them with `backend/sc
 
 - [x] Deploy the backend and run its migrations (`010_event_counts.sql`) before an app that sends counts is out.
       Done 2026-12-14; `/health` answered ok afterwards.
-- [ ] Publish the updated `privacy-policy.html` to lindehammar-konsult.se.
-- [ ] App Store privacy label: add Usage Data › Product Interaction, not linked to the user, used for analytics.
-      Google Play Data safety: the matching "App interactions" entry. Do both before 2.4.1 is reviewed.
+- [x] Publish the updated `privacy-policy.html` to lindehammar-konsult.se (done 2026-12-14; old copy kept as `privacy-policy.html.bak-20261214`).
+- [x] App Store privacy label and Google Play Data safety (done 2026-12-14). Both had said "no data collected";
+      now they match the privacy policy: email, user ID, purchase history and user content (app functionality,
+      linked), and product interaction / app interactions (analytics; not linked on the App Store). Play: nothing
+      shared, encrypted in transit, account deletion link points to the privacy policy. The Play change is saved and
+      waits in the publishing overview, to go to review with 2.4.1.
 - [ ] Release 2.4.1, then read the funnel after 2–3 weeks to decide between selling before sign-in, changing
       the sales page, or the price.
 
