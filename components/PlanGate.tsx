@@ -14,6 +14,7 @@ import { useThemeColor } from '@/hooks/useThemeColor';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { AuthSession } from '@/services/authSession';
 import { createPlanService, PlanError } from '@/services/planService';
+import type { FunnelEvent } from '@/services/funnel';
 import type { SignInProvider } from '@/services/signInProviders';
 import { describeExercise } from '@/utils/describeExercise';
 
@@ -29,6 +30,8 @@ interface PlanGateProps {
   onDeleteAll: () => Promise<void>;
   /** How much of the bottom a see-through tab bar covers, so the buy button stays above it. */
   bottomInset?: number;
+  /** Counts how far coaches get towards buying, anonymously. */
+  count?: (event: FunnelEvent) => void;
   children: React.ReactNode;
 }
 
@@ -92,7 +95,7 @@ function FreeExercise({ exercise, open, onToggle }: { exercise: Exercise; open: 
   );
 }
 
-function FreeExercises({ sport }: { sport: Sport }) {
+function FreeExercises({ sport, onOpen }: { sport: Sport; onOpen: () => void }) {
   const { t, locale } = useTranslation();
   const exercises = React.useMemo(() => freeExercises(sport, locale), [sport, locale]);
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -105,7 +108,10 @@ function FreeExercises({ sport }: { sport: Sport }) {
           key={exercise.id}
           exercise={exercise}
           open={openId === exercise.id}
-          onToggle={() => setOpenId(current => (current === exercise.id ? null : exercise.id))}
+          onToggle={() => {
+            if (openId !== exercise.id) onOpen();
+            setOpenId(current => (current === exercise.id ? null : exercise.id));
+          }}
         />
       ))}
     </View>
@@ -121,6 +127,7 @@ export function PlanGate({
   onExport,
   onDeleteAll,
   bottomInset = 0,
+  count = () => undefined,
   children,
 }: PlanGateProps) {
   const { t } = useTranslation();
@@ -135,6 +142,8 @@ export function PlanGate({
   const [checking, setChecking] = React.useState(true);
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
   const [wantsSignIn, setWantsSignIn] = React.useState(false);
+  // Signing in from the buy button is a step towards buying; signing in from "already bought" isn't
+  const [signingInToBuy, setSigningInToBuy] = React.useState(false);
 
   const check = React.useCallback(async () => {
     setChecking(true);
@@ -149,6 +158,19 @@ export function PlanGate({
   }, [check]);
 
   const signedIn = auth.status === 'signedIn';
+  const showsSalesPage = state.status === 'none' || state.status === 'lapsed';
+
+  // Once each time the page comes into view, not on every change to it
+  React.useEffect(() => {
+    if (showsSalesPage) count('salesPageShown');
+  }, [showsSalesPage, count]);
+
+  React.useEffect(() => {
+    if (signingInToBuy && signedIn) {
+      count('signedIn');
+      setSigningInToBuy(false);
+    }
+  }, [signingInToBuy, signedIn, count]);
 
   const attempt = async (action: () => Promise<void>, failureKey: string) => {
     setBusy(true);
@@ -185,7 +207,15 @@ export function PlanGate({
       >
         <ThemedText type="title" style={styles.inset}>{t('planSignInTitle')}</ThemedText>
         <AccountPanel session={session} providers={providers} intro={t('planSignInBody')} />
-        <ThemedButton style={styles.inset} onPress={() => setWantsSignIn(false)}>{t('planBack')}</ThemedButton>
+        <ThemedButton
+          style={styles.inset}
+          onPress={() => {
+            setWantsSignIn(false);
+            setSigningInToBuy(false);
+          }}
+        >
+          {t('planBack')}
+        </ThemedButton>
       </ScrollView>
     );
   }
@@ -197,8 +227,20 @@ export function PlanGate({
     if (plans.getState().status === 'none') setError(t('planNothingToRestore'));
   };
   const buy = () => {
-    if (!signedIn) return setWantsSignIn(true);
-    void attempt(() => plans.purchase(), 'planErrorPurchase');
+    count('buyTapped');
+    if (!signedIn) {
+      count('signInShown');
+      setSigningInToBuy(true);
+      return setWantsSignIn(true);
+    }
+    void attempt(async () => {
+      try {
+        count((await plans.purchase()) === 'purchased' ? 'purchased' : 'purchaseCancelled');
+      } catch (failure) {
+        count('purchaseFailed');
+        throw failure;
+      }
+    }, 'planErrorPurchase');
   };
 
   return (
@@ -225,7 +267,7 @@ export function PlanGate({
           ))}
         </View>
 
-        <FreeExercises sport={lead ?? LIBRARY_SPORTS[0]} />
+        <FreeExercises sport={lead ?? LIBRARY_SPORTS[0]} onOpen={() => count('freeExerciseOpened')} />
 
         <View style={styles.sports}>
           <ThemedText type="defaultSemiBold">{t('planAllSports')}</ThemedText>

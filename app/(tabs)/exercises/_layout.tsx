@@ -12,6 +12,7 @@ import { authSession } from '@/services/account';
 import { getCurrentUserId } from '@/services/currentUser';
 import { deleteOwnExercises, exportOwnExercises } from '@/services/exerciseData';
 import { exerciseRepository, restoreAccount } from '@/services/exerciseRepository';
+import { funnel } from '@/services/funnel';
 import { plans } from '@/services/plans';
 import { signInProvidersFor } from '@/services/signInProviders';
 
@@ -38,6 +39,7 @@ export default function ExercisesLayout() {
       onExport={exportExercises}
       onDeleteAll={deleteExercises}
       bottomInset={Platform.OS === 'ios' ? tabBarHeight : 0}
+      count={funnel.count}
     >
       <AccountGate session={authSession} providers={providers} restore={restoreAccount}>
         <Stack

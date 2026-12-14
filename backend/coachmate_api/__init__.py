@@ -4,7 +4,7 @@ import time
 import mysql.connector
 from flask import Flask, jsonify
 
-from . import accounts, exercises, favorites, plans, ratings, reports, teams
+from . import accounts, events, exercises, favorites, plans, ratings, reports, teams
 from .db import close_db, query_one
 from .rate_limit import DEFAULT_LIMITS
 
@@ -31,6 +31,7 @@ def create_app(db_config, limits=None, clock=time.time, send_sign_in_code=None, 
     app.config['APPLE_TOKENS'] = apple_tokens
     app.teardown_appcontext(close_db)
     app.register_blueprint(accounts.bp)
+    app.register_blueprint(events.bp)
     app.register_blueprint(exercises.bp)
     app.register_blueprint(favorites.bp)
     app.register_blueprint(plans.bp)

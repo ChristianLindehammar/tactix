@@ -30,6 +30,8 @@ DEFAULT_LIMITS = {
     'ratings': (1000, 3600),
     # Stops anyone guessing invite codes
     'inviteLookups': (30, 3600),
+    # Anonymous purchase-step counts: a coach makes a handful a visit, so this only stops flooding
+    'events': (600, 3600),
 }
 
 

@@ -8,6 +8,7 @@ Flask service that stores exercises in MariaDB. It runs on Phusion Passenger at
 | Endpoint | Token | Description |
 |---|---|---|
 | `GET /health` | No | 200 if the database answers, otherwise 503 |
+| `POST /events` | No | Counts a step towards buying, anonymously. Takes `event` (`salesPageShown`, `freeExerciseOpened`, `buyTapped`, `signInShown`, `signedIn`, `purchased`, `purchaseCancelled` or `purchaseFailed`), `platform` (`ios`, `android`, `web`) and `version`. Only a total per day is kept, never who sent it. 204, or 400 `invalidEvent`. See them with `scripts/funnel.py [days] [--daily]` |
 | `POST /auth/email/start` | No | Emails a 6-digit code. Takes `email` and optional `locale` (`en`, `sv`, `fi`) |
 | `POST /auth/email/verify` | No | Takes `email` and `code`. Returns `userId`, `email` and `token`, once. With `createAccount: false`, an address with no account gets 404 `noAccount` and the code stays usable, so the app can ask the coach first |
 | `POST /auth/provider` | No | Takes `provider` (`apple` or `google`), `idToken` and `nonce`, and for Apple the sign-in's `authorizationCode`, kept so deleting the account can revoke it. Answers like verify |
@@ -98,6 +99,7 @@ alphabet, so Swedish `å`, `ä` and `ö` sort with `a` and `o`, unlike in the ap
 | `POST /exercises/<id>/report` | 20 an hour | Coach |
 | `POST /teams/<id>/sync` | 1200 an hour | Coach |
 | `GET /invites/<code>`, `POST /invites/<code>/accept` | 30 an hour | Coach |
+| `POST /events` | 600 an hour | IP address, or IPv6 /64 network |
 
 Going over answers 429 with a `Retry-After` header. Counts are kept in MariaDB because Passenger runs
 several processes. Reads aren't limited. Change the numbers in `coachmate_api/rate_limit.py`.
