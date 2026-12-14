@@ -5,8 +5,8 @@
 Started 2026-11-23. Android 2.3.0 (60) is in production. iOS 2.3.0 (42) and `coachmate_premium_lifetime`
 were submitted for review the same day.
 
-- [ ] iOS: once Apple approves 2.3.0 and the in-app purchase, release the version in App Store Connect if it
-      doesn't release itself.
+- [x] iOS: once Apple approves 2.3.0 and the in-app purchase, release the version in App Store Connect if it
+      doesn't release itself. The in-app purchase is approved; 2.4.0 has been live since 2026-12-03.
 - [ ] Check the lifetime purchase in the live iOS app (the price shows and buying unlocks the exercises).
 - [x] RevenueCat: removed the Monthly and Yearly packages from the `default` offering on 2026-11-27; only
       Lifetime is left. App versions before 2.3.0 now show a paywall with no plans and a greyed-out button
@@ -21,6 +21,18 @@ were submitted for review the same day.
       (`scripts/create_lifetime_product.rb`) and the 2.3.0 release notes.
 - [ ] Optionally refresh `fastlane/promotional-text.txt` to mention the one-time purchase, then run
       `bundle exec fastlane ios promotional_text`.
+
+## Counting the steps towards buying (2.4.1)
+
+Added 2026-12-11. No coach had bought the lifetime purchase after 2.5 weeks, and nothing showed where they stop.
+The app now sends anonymous counts to `POST /events`; read them with `backend/scripts/funnel.py [days] [--daily]`.
+
+- [ ] Deploy the backend and run its migrations (`010_event_counts.sql`) before an app that sends counts is out.
+- [ ] Publish the updated `privacy-policy.html` to lindehammar-konsult.se.
+- [ ] App Store privacy label: add Usage Data › Product Interaction, not linked to the user, used for analytics.
+      Google Play Data safety: the matching "App interactions" entry. Do both before 2.4.1 is reviewed.
+- [ ] Release 2.4.1, then read the funnel after 2–3 weeks to decide between selling before sign-in, changing
+      the sales page, or the price.
 
 ## RevenueCat on iOS: CocoaPods to Swift Package Manager
 

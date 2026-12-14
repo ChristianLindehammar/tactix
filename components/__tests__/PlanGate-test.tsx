@@ -49,7 +49,11 @@ async function setup(
     await AsyncStorage.setItem('account', JSON.stringify({ userId: 'account-1', email: 'coach@example.com' }));
   }
   const fetch = jest.fn(async (url: string, _init?: RequestInit) =>
-    url.endsWith('/auth/email/start') ? json(202) : json(204),
+    url.endsWith('/auth/email/start')
+      ? json(202)
+      : url.endsWith('/auth/email/verify')
+        ? json(200, { userId: 'account-1', email: 'coach@example.com', token: 'secret' })
+        : json(204),
   ) as unknown as typeof globalThis.fetch;
   const session = createAuthSession({
     baseUrl: 'https://api.test',
@@ -81,6 +85,7 @@ async function setup(
   });
   const onExport = jest.fn(async () => undefined);
   const onDeleteAll = jest.fn(async () => undefined);
+  const count = jest.fn();
   render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
       <SportProvider>
@@ -92,13 +97,14 @@ async function setup(
           sport={sport}
           onExport={onExport}
           onDeleteAll={onDeleteAll}
+          count={count}
         >
           <Text>the library</Text>
         </PlanGate>
       </SportProvider>
     </SafeAreaProvider>,
   );
-  return { store, onExport, onDeleteAll };
+  return { store, session, onExport, onDeleteAll, count };
 }
 
 const buyButton = (price = '349 kr') => screen.findByRole('button', { name: t('planBuy', { price }) });
@@ -301,4 +307,86 @@ test.each([
   const terms = legalLinksFor(os).find(link => link.labelKey === 'planTermsOfUse');
 
   expect(terms?.url).toBe(url);
+});
+
+describe('counting how far coaches get towards buying', () => {
+  test('counts the sales page once, not on every change to it', async () => {
+    const { count } = await setup({ expiresAt: null });
+
+    fireEvent.press(await screen.findByRole('button', { name: t('planRestore') }));
+    await screen.findByRole('alert');
+
+    expect(count.mock.calls.filter(([event]) => event === 'salesPageShown')).toHaveLength(1);
+  });
+
+  test('a paying coach is not counted as seeing the sales page', async () => {
+    const { count } = await setup({ expiresAt: NEXT_YEAR });
+
+    await screen.findByText('the library');
+    expect(count).not.toHaveBeenCalled();
+  });
+
+  test('counts a free exercise being opened, but not closed', async () => {
+    const { count } = await setup({ expiresAt: null });
+    const [first] = freeExercises('floorball', 'en');
+    const card = await screen.findByRole('button', { name: new RegExp(first.title) });
+
+    fireEvent.press(card);
+    fireEvent.press(card);
+
+    expect(count.mock.calls.filter(([event]) => event === 'freeExerciseOpened')).toHaveLength(1);
+  });
+
+  test('counts a purchase from the tap to the store', async () => {
+    const { store, count } = await setup({ expiresAt: null });
+    store.purchase.mockResolvedValue(LIFETIME);
+
+    fireEvent.press(await buyButton());
+
+    await screen.findByText('the library');
+    expect(count.mock.calls.map(([event]) => event)).toEqual(['salesPageShown', 'buyTapped', 'purchased']);
+  });
+
+  test('counts a coach changing their mind in the store', async () => {
+    const { store, count } = await setup({ expiresAt: null });
+    store.purchase.mockResolvedValue('cancelled');
+
+    fireEvent.press(await buyButton());
+
+    await waitFor(() => expect(count).toHaveBeenCalledWith('purchaseCancelled'));
+    expect(count).not.toHaveBeenCalledWith('purchased');
+  });
+
+  test('counts a purchase that fails', async () => {
+    const { store, count } = await setup({ expiresAt: null });
+    store.purchase.mockRejectedValue(new Error('store failed'));
+
+    fireEvent.press(await buyButton());
+
+    await waitFor(() => expect(count).toHaveBeenCalledWith('purchaseFailed'));
+  });
+
+  test('counts the sign-in asked for on the way to buying, and a coach who completes it', async () => {
+    const { session, count } = await setup({ expiresAt: null }, { signedIn: false });
+
+    fireEvent.press(await buyButton());
+    await screen.findByText(t('planSignInTitle'));
+    expect(count).toHaveBeenCalledWith('signInShown');
+
+    await session.verifyEmailCode('coach@example.com', '123456');
+
+    await waitFor(() => expect(count).toHaveBeenCalledWith('signedIn'));
+  });
+
+  test('signing in from "already bought" is not counted as a step towards buying', async () => {
+    const { session, count } = await setup({ expiresAt: null }, { signedIn: false });
+
+    fireEvent.press(await screen.findByRole('button', { name: t('planAlreadyBought') }));
+    await screen.findByText(t('planSignInTitle'));
+    await session.verifyEmailCode('coach@example.com', '123456');
+
+    await buyButton();
+    expect(count).not.toHaveBeenCalledWith('signInShown');
+    expect(count).not.toHaveBeenCalledWith('signedIn');
+  });
 });

@@ -89,7 +89,7 @@ test('buying gives the coach access and tells whoever is watching', async () => 
   const onChange = jest.fn();
   plans.subscribe(onChange);
 
-  await plans.purchase();
+  expect(await plans.purchase()).toBe('purchased');
 
   expect(plans.getState()).toEqual({ status: 'active', expiresAt: NEXT_YEAR });
   expect(onChange).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ test('changing their mind in the store leaves the coach as they were, with no er
   await plans.refresh();
   store.purchase.mockResolvedValue('cancelled');
 
-  await plans.purchase();
+  expect(await plans.purchase()).toBe('cancelled');
 
   expect(plans.getState()).toEqual({ status: 'none' });
 });

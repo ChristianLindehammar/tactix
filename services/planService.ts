@@ -136,11 +136,12 @@ export function createPlanService({ store, auth, baseUrl, fetch, now = Date.now 
       await adopt(await store.restore());
       await tellServer().catch(warnNotLinked);
     },
-    purchase: async () => {
+    purchase: async (): Promise<'purchased' | 'cancelled'> => {
       const plan = await store.purchase();
-      if (plan === 'cancelled') return;
+      if (plan === 'cancelled') return 'cancelled';
       await adopt(plan);
       await tellServer().catch(warnNotLinked);
+      return 'purchased';
     },
     manage: async () => {
       await store.manage();
