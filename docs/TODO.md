@@ -27,7 +27,8 @@ were submitted for review the same day.
 Added 2026-12-11. No coach had bought the lifetime purchase after 2.5 weeks, and nothing showed where they stop.
 The app now sends anonymous counts to `POST /events`; read them with `backend/scripts/funnel.py [days] [--daily]`.
 
-- [ ] Deploy the backend and run its migrations (`010_event_counts.sql`) before an app that sends counts is out.
+- [x] Deploy the backend and run its migrations (`010_event_counts.sql`) before an app that sends counts is out.
+      Done 2026-12-14; `/health` answered ok afterwards.
 - [ ] Publish the updated `privacy-policy.html` to lindehammar-konsult.se.
 - [ ] App Store privacy label: add Usage Data › Product Interaction, not linked to the user, used for analytics.
       Google Play Data safety: the matching "App interactions" entry. Do both before 2.4.1 is reviewed.
